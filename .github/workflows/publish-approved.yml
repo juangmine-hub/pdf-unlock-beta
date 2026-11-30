@@ -1,0 +1,30 @@
+name: Publish approved beta
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: integrated-beta
+          run-id: 46357175244
+          github-token: ${{ github.token }}
+          path: approved
+      - run: |
+          test -f approved/site/index.html
+          test -f approved/site/vendor/qpdf.wasm
+          mkdir -p docs/diagnostic
+          cp docs/index.html docs/diagnostic/index.html
+          cp docs/base64.js docs/clipboard.js docs/clipboard-preview.js docs/diagnostic/
+          cp -a approved/site/. docs/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          git commit -m "Publish tested integrated beta"
+          git push origin HEAD:main
