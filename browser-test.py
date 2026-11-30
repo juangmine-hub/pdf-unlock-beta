@@ -1,6 +1,6 @@
 import base64, pathlib, tempfile, threading, functools, http.server
 import fitz
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 with tempfile.TemporaryDirectory() as tmp:
     src=pathlib.Path(tmp)/'test.pdf'
     doc=fitz.open()
@@ -18,15 +18,17 @@ with tempfile.TemporaryDirectory() as tmp:
             page=context.new_page()
             external=[]
             page.on('request',lambda r: external.append(r.url) if not r.url.startswith(url) and not r.url.startswith('blob:') else None)
+            page.on('pageerror',lambda e: print('Browser error:',e))
+            page.on('console',lambda m: print('Browser console:',m.type,m.text) if m.type=='error' else None)
             page.goto(url)
             page.locator('#file').set_input_files(str(src))
-            page.wait_for_function("document.querySelector('#status').textContent.includes('PDF listo')")
+            expect(page.locator('#status')).to_contain_text('PDF listo',timeout=30000)
             page.locator('#password').fill('wrong')
             page.locator('#unlock').click()
-            page.wait_for_function("document.querySelector('#status').textContent.includes('Contraseña incorrecta')",timeout=30000)
+            expect(page.locator('#status')).to_contain_text('Contraseña incorrecta',timeout=30000)
             page.locator('#password').fill('test123')
             page.locator('#unlock').click()
-            page.wait_for_function("document.querySelector('#status').textContent.includes('PDF sin cifrado')",timeout=30000)
+            expect(page.locator('#status')).to_contain_text('PDF sin cifrado',timeout=30000)
             with page.expect_download() as d:
                 page.locator('#download').click()
             out=pathlib.Path(tmp)/'output.pdf'
@@ -37,10 +39,10 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert result[0].get_text().strip()=='PDF Unlock synthetic test'
             encoded=base64.b64encode(src.read_bytes()).decode()
             page.evaluate("""s=>{const dt=new DataTransfer();dt.setData('text/plain',s);document.querySelector('#pastearea').dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));}""",encoded)
-            page.wait_for_function("document.querySelector('#status').textContent.includes('PDF listo')")
+            expect(page.locator('#status')).to_contain_text('PDF listo',timeout=30000)
             page.locator('#password').fill('test123')
             page.locator('#unlock').click()
-            page.wait_for_function("document.querySelector('#status').textContent.includes('PDF sin cifrado')",timeout=30000)
+            expect(page.locator('#status')).to_contain_text('PDF sin cifrado',timeout=30000)
             assert not external,external
             print(browser_type.name,'file, wrong password, correct password, content, Base64 paste and network checks passed')
             browser.close()
