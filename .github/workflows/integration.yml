@@ -18,6 +18,7 @@ jobs:
           npm init -y
           npm pkg set type=module
           npm install --ignore-scripts --save-exact @soulehshaikh99/qpdf-wasm@0.4.1
+          node -e "const p=require('./package-lock.json');if(p.packages['node_modules/@soulehshaikh99/qpdf-wasm'].integrity!=='sha512-HO1TamF1b6zUJhbA1CDlur+duyJPO+/3qxrxOfbXu3KK/ZU3QWw/9maZc4M/wVbt6wjp5XAcBI3VEycZS8sxgQ==')throw Error('Unexpected dependency integrity')"
           npm audit --omit=dev
           cp ../engine.js ../engine.test.mjs .
           node engine.test.mjs

@@ -1,6 +1,6 @@
 /* Cache only build-time public resources, never user files. */
 importScripts('./precache.js');
-const prefix='pdf-unlock-static-';
+const prefix='pdf-unlock-static-'+encodeURIComponent(self.registration.scope)+'-';
 const cacheName=prefix+self.BUILD_ID;
 const allowed=new Set(self.ASSETS.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
