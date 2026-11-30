@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {candidates,validatePDF,readPDFClipboard,LIMIT} from './clipboard.js';
+const pdf=new File(['%PDF-1.7\n'], 'sample.pdf',{type:'application/pdf'});
+assert.equal(await validatePDF(pdf),pdf);
+await assert.rejects(validatePDF(new File(['https://example.org'], 'sample.pdf')),/no es un PDF/);
+await assert.rejects(validatePDF(new File([], 'empty.pdf')),/No se recibió/);
+await assert.rejects(validatePDF({size:LIMIT+1,slice(){throw Error('must not read')}}),/supera/);
+assert.deepEqual(candidates({files:[pdf],items:[{kind:'file',getAsFile:()=>pdf}]}),[pdf]);
+assert.deepEqual(candidates({items:[{kind:'string'}]}),[]);
+assert.equal((await readPDFClipboard({read:async()=>[{types:['application/pdf'],getType:async()=>pdf}]})).size,pdf.size);
+await assert.rejects(readPDFClipboard({read:async()=>[{types:['text/plain']}]}),/no entregó/);
+await assert.rejects(readPDFClipboard(null),/pegado manual/);
+console.log('9 clipboard and file validation cases passed');

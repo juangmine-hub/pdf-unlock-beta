@@ -1,0 +1,9 @@
+{
+  "name": "pdf-unlock",
+  "version": "1.0.0-beta.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@arshad-shah/qpdf-wasm": "0.1.0"
+  }
+}
