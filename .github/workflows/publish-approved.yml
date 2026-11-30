@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: read
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -17,9 +18,11 @@ jobs:
           github-token: ${{ github.token }}
           path: approved
       - run: |
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
           test -f approved/site/index.html
           test -f approved/site/vendor/qpdf.wasm
           mkdir -p docs/diagnostic
+          test ! -f docs/diagnostic/index.html
           cp docs/index.html docs/diagnostic/index.html
           cp docs/base64.js docs/clipboard.js docs/clipboard-preview.js docs/diagnostic/
           cp -a approved/site/. docs/
