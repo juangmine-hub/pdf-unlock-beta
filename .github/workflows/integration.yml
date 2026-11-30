@@ -33,10 +33,20 @@ jobs:
           WASM=$(find engine-test/node_modules/@soulehshaikh99/qpdf-wasm -name qpdf.wasm -type f -print -quit)
           test -n "$JS" && test -n "$WASM"
           cp "$JS" site/vendor/qpdf.js
+          printf '\nexport default Module;\n' >> site/vendor/qpdf.js
           cp "$WASM" site/vendor/qpdf.wasm
           python3 make-icon.py
           node build-precache.mjs
           touch site/.nojekyll
+          cp site/vendor/qpdf.js engine-test/browser-engine.mjs
+          cp site/vendor/qpdf.wasm engine-test/qpdf.wasm
+          cd engine-test
+          node --check browser-engine.mjs
+          cd ..
+      - run: |
+          python -m pip install playwright pymupdf
+          python -m playwright install --with-deps chromium webkit
+          python browser-test.py
       - uses: actions/upload-artifact@v4
         with:
           name: integrated-beta
