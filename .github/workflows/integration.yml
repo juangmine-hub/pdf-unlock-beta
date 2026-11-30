@@ -16,6 +16,7 @@ jobs:
           mkdir -p engine-test
           cd engine-test
           npm init -y
+          npm pkg set type=module
           npm install --ignore-scripts --save-exact @soulehshaikh99/qpdf-wasm@0.4.1
           npm audit --omit=dev
           cp ../engine.js ../engine.test.mjs .
@@ -27,7 +28,12 @@ jobs:
           node --check worker.js
           mkdir -p site/vendor
           cp index.html app.js clipboard.js base64.js engine.js worker.js sw.js manifest.webmanifest icon.svg site/
-          cp engine-test/node_modules/@soulehshaikh99/qpdf-wasm/dist/qpdf.js engine-test/node_modules/@soulehshaikh99/qpdf-wasm/dist/qpdf.wasm site/vendor/
+          find engine-test/node_modules/@soulehshaikh99/qpdf-wasm -maxdepth 3 -type f | sort
+          JS=$(find engine-test/node_modules/@soulehshaikh99/qpdf-wasm -name qpdf.js -type f -print -quit)
+          WASM=$(find engine-test/node_modules/@soulehshaikh99/qpdf-wasm -name qpdf.wasm -type f -print -quit)
+          test -n "$JS" && test -n "$WASM"
+          cp "$JS" site/vendor/qpdf.js
+          cp "$WASM" site/vendor/qpdf.wasm
           python3 make-icon.py
           node build-precache.mjs
           touch site/.nojekyll
