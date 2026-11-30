@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';import {decodePDF} from './base64.js';import {LIMIT} from './clipboard.js';
+const original=Buffer.from('%PDF-1.7\n\x00\xff\n%%EOF','latin1');
+const encoded=original.toString('base64');
+assert.deepEqual(Buffer.from(await (await decodePDF(encoded)).arrayBuffer()),original);
+assert.deepEqual(Buffer.from(await (await decodePDF(encoded.slice(0,8)+'\n'+encoded.slice(8))).arrayBuffer()),original);
+await assert.rejects(decodePDF(''),/No se recibió/);
+await assert.rejects(decodePDF('https://example.org'),/Base64/);
+await assert.rejects(decodePDF('abcd='),/Base64/);
+await assert.rejects(decodePDF(btoa('not pdf')),/no es un PDF/);
+await assert.rejects(decodePDF('A'.repeat(Math.ceil(LIMIT/3)*4+4)),/supera/);
+console.log('7 Base64 checks passed');

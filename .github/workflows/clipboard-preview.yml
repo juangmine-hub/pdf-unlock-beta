@@ -17,9 +17,10 @@ jobs:
           node-version: '22'
       - run: |
           node clipboard.test.mjs
+          node base64.test.mjs
           mkdir -p site
           cp clipboard-preview.html site/index.html
-          cp clipboard-preview.js clipboard.js site/
+          cp clipboard-preview.js clipboard.js base64.js site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
