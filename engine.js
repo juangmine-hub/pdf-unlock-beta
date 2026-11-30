@@ -11,7 +11,9 @@ export async function processPDF(factory,input,password,options={}){
   }finally{console.log=originalLog;console.error=originalError;console.warn=originalWarn;}
   let output=null;
   if(args.includes('/out.pdf')&&(code===0||code===3))output=m.FS.readFile('/out.pdf').slice();
-  return {code,stdout:stdout.join('\n'),stderr:stderr.join('\n'),output};
+  const result={code,stdout:stdout.join('\n'),stderr:stderr.join('\n'),output};
+  options.onDiagnostic?.({operation:args.find(x=>!x.startsWith('--password=')),code,stdout:result.stdout,stderr:result.stderr});
+  return result;
  }
  const version=await run(['--version']);
  if(version.code!==0||!version.stdout.includes('12.4.2'))throw Error('ENGINE_VERSION');
