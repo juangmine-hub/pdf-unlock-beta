@@ -1,4 +1,5 @@
-import {candidates,validatePDF,readPDFClipboard} from './clipboard.js';
+import {candidates,validatePDF} from './clipboard.js';
+import {decodePDF} from './base64.js';
 const $=id=>document.getElementById(id);
 let worker=null, output=null, url=null, generation=0, timer=null, selectedFile=null, selectionId=0;
 const status=s=>{$('status').textContent=s};
@@ -9,8 +10,8 @@ function resetPassword(){$('password').value='';$('show').checked=false;$('passw
 function beginSelection(){cancel();resetPassword();selectedFile=null;$('selected').textContent='Ningún documento seleccionado';$('file').value='';return ++selectionId}
 async function acceptFile(file,id){try{await validatePDF(file);if(id!==selectionId)return;selectedFile=file;$('selected').textContent=file.name+' · '+(file.size/1024).toFixed(0)+' KiB';status('PDF listo. Introduce la contraseña.')}catch(e){if(id===selectionId)status(e.message)}}
 $('file').onchange=()=>{const f=$('file').files[0];const id=beginSelection();if(f)acceptFile(f,id)};
-$('paste').onclick=async()=>{const id=beginSelection();try{const f=await readPDFClipboard(navigator.clipboard);await acceptFile(f,id)}catch(e){if(id===selectionId)status('No se pudo obtener el PDF directamente. Mantén pulsada la zona de pegado o usa Adjuntar PDF.')}};
-$('pastearea').addEventListener('paste',e=>{e.preventDefault();const files=candidates(e.clipboardData);const id=beginSelection();if(files.length!==1)return status('Pega un solo archivo PDF. Si WhatsApp entrega texto o enlace, usa Adjuntar PDF.');acceptFile(files[0],id)});
+$('paste').onclick=async()=>{const id=beginSelection();try{const f=await decodePDF(await navigator.clipboard.readText());await acceptFile(f,id)}catch(e){if(id===selectionId)status('No se pudo obtener el PDF directamente. Mantén pulsada la zona de pegado o usa Adjuntar PDF.')}};
+$('pastearea').addEventListener('paste',e=>{e.preventDefault();const files=candidates(e.clipboardData);const id=beginSelection();if(files.length===1)return acceptFile(files[0],id);if(files.length>1)return status('Pega un solo PDF.');decodePDF(e.clipboardData?.getData('text/plain')||'').then(f=>acceptFile(f,id)).catch(e=>{if(id===selectionId)status(e.message)})});
 $('pastearea').addEventListener('input',()=>{$('pastearea').textContent=''});
 $('reset').onclick=()=>{beginSelection();$('pastearea').textContent='';status('')};
 $('unlock').onclick=async()=>{

@@ -1,0 +1,39 @@
+name: Integrated beta tests
+on:
+  push:
+    branches: [integration-v1]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          mkdir -p engine-test
+          cd engine-test
+          npm init -y
+          npm install --ignore-scripts --save-exact @soulehshaikh99/qpdf-wasm@0.4.1
+          npm audit --omit=dev
+          cp ../engine.js ../engine.test.mjs .
+          node engine.test.mjs
+          cd ..
+          node clipboard.test.mjs
+          node base64.test.mjs
+          node --check app.js
+          node --check worker.js
+          mkdir -p site/vendor
+          cp index.html app.js clipboard.js base64.js engine.js worker.js sw.js manifest.webmanifest icon.svg site/
+          cp engine-test/node_modules/@soulehshaikh99/qpdf-wasm/dist/qpdf.js engine-test/node_modules/@soulehshaikh99/qpdf-wasm/dist/qpdf.wasm site/vendor/
+          python3 make-icon.py
+          node build-precache.mjs
+          touch site/.nojekyll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integrated-beta
+          path: |
+            site/
+            engine-test/package-lock.json
