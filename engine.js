@@ -1,9 +1,14 @@
 export async function processPDF(factory,input,password,options={}){
  async function run(args,bytes,name){
   const stdout=[],stderr=[];
-  const m=await factory({...options,print:x=>stdout.push(String(x)),printErr:x=>stderr.push(String(x))});
-  if(bytes)m.FS.writeFile(name,bytes);
-  const code=m.callMain(args);
+  const originalLog=console.log,originalError=console.error,originalWarn=console.warn;
+  let m,code;
+  try{
+   console.log=(...x)=>stdout.push(x.join(' '));console.error=(...x)=>stderr.push(x.join(' '));console.warn=(...x)=>stderr.push(x.join(' '));
+   m=await factory({...options,print:x=>stdout.push(String(x)),printErr:x=>stderr.push(String(x))});
+   if(bytes)m.FS.writeFile(name,bytes);
+   code=m.callMain(args);
+  }finally{console.log=originalLog;console.error=originalError;console.warn=originalWarn;}
   let output=null;
   if(args.includes('/out.pdf')&&(code===0||code===3))output=m.FS.readFile('/out.pdf').slice();
   return {code,stdout:stdout.join('\n'),stderr:stderr.join('\n'),output};
